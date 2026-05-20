@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateur Épargne Salariale</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, 'Segoe UI', sans-serif;
+  background: #CDD3DE;
+  min-height: 100vh;
+  padding: 16px;
+}
+
+.header {
+  background: linear-gradient(135deg, #2C3E5A, #3D5478);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  color: white;
+  text-align: center;
+}
+.header h1 { font-size: 17px; font-weight: 900; margin-bottom: 4px; }
+.header p { font-size: 12px; opacity: 0.85; }
+
+.card {
+  background: white;
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 14px;
+  border: 1px solid #B8BFD0;
+  box-shadow: 0 2px 8px rgba(100,110,140,0.1);
+}
+.card-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #2C3E5A;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #CDD3DE;
+}
+
+/* TABLEAU DÉBLOCAGE */
+.table-deblocage { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+.table-deblocage thead tr { background: #2C3E5A; color: white; }
+.table-deblocage thead th { padding: 7px 8px; text-align: center; font-weight: 700; }
+.table-deblocage thead th:first-child { text-align: left; }
+.table-deblocage tbody tr:nth-child(even) { background: #F0F2F5; }
+.table-deblocage tbody td { padding: 7px 8px; border-bottom: 1px solid #E0E4EC; color: #1C2333; line-height: 1.3; }
+.table-deblocage tbody td:not(:first-child) { text-align: center; font-weight: 700; font-size: 11px; }
+.oui { color: #1a7a3a; }
+.non { color: #C8102E; }
+.note { font-size: 10px; color: #556070; margin-top: 8px; font-style: italic; padding: 7px; background: #F0F2F5; border-radius: 6px; }
+
+/* SIMULATEUR */
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 11px; font-weight: 700; color: #556070; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+.field input { width: 100%; padding: 13px 14px; background: #F0F2F5; border: 1.5px solid #B8BFD0; border-radius: 10px; font-size: 16px; color: #1C2333; outline: none; font-family: inherit; }
+.field input:focus { border-color: #2C3E5A; background: white; }
+.field .hint { font-size: 10.5px; color: #8892A0; margin-top: 5px; padding-left: 2px; }
+
+.btn-calc {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, #2C3E5A, #3D5478);
+  color: white;
+  border: none;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(44,62,90,0.3);
+  margin-bottom: 16px;
+}
+
+/* RÉSULTATS */
+.resultats { display: none; }
+
+.plafond-box {
+  background: #2C3E5A;
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  color: white;
+  text-align: center;
+}
+.plafond-label { font-size: 11px; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.plafond-value { font-size: 28px; font-weight: 900; }
+.plafond-sub { font-size: 11px; opacity: 0.75; margin-top: 4px; }
+
+.fond-card {
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 10px;
+  border: 2px solid;
+}
+.fond-card.fcp5 { background: rgba(26,122,58,0.06); border-color: #1a7a3a; }
+.fond-card.perco { background: rgba(44,62,90,0.06); border-color: #2C3E5A; }
+
+.fond-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.fond-nom { font-size: 13px; font-weight: 800; }
+.fond-card.fcp5 .fond-nom { color: #1a7a3a; }
+.fond-card.perco .fond-nom { color: #2C3E5A; }
+.fond-taux { font-size: 18px; font-weight: 900; }
+.fond-card.fcp5 .fond-taux { color: #1a7a3a; }
+.fond-card.perco .fond-taux { color: #2C3E5A; }
+
+.fond-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(0,0,0,0.06); }
+.fond-row:last-child { border-bottom: none; }
+.fond-row-label { font-size: 12px; color: #556070; }
+.fond-row-value { font-size: 14px; font-weight: 700; color: #1C2333; }
+
+.total-box {
+  background: linear-gradient(135deg, #1a7a3a, #25a050);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  color: white;
+}
+.total-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; opacity: 0.9; }
+.total-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; }
+.total-label { font-size: 13px; opacity: 0.9; }
+.total-value { font-size: 15px; font-weight: 800; }
+.total-row.grand { border-top: 1px solid rgba(255,255,255,0.3); margin-top: 8px; padding-top: 10px; }
+.total-row.grand .total-label { font-size: 14px; font-weight: 700; }
+.total-row.grand .total-value { font-size: 20px; }
+
+.alerte-box {
+  background: #fff3f3;
+  border: 2px solid #C8102E;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  display: none;
+}
+.alerte-title { color: #C8102E; font-weight: 800; font-size: 12px; text-transform: uppercase; margin-bottom: 6px; }
+.alerte-box p { font-size: 12px; color: #C8102E; line-height: 1.5; }
+
+.info-box {
+  background: #F0F2F5;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  font-size: 11px;
+  color: #556070;
+  line-height: 1.5;
+}
+
+.btn-reset {
+  width: 100%;
+  padding: 14px;
+  background: white;
+  color: #2C3E5A;
+  border: 2px solid #2C3E5A;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>💰 Épargne Salariale ArcelorMittal</h1>
+  <p>Simulateur de versement optimal — FCP5 + PERCO</p>
+</div>
+
+<!-- TABLEAU DÉBLOCAGE -->
+<div class="card">
+  <div class="card-title">📋 Cas de déblocage anticipé</div>
+  <table class="table-deblocage">
+    <thead>
+      <tr><th>Situation</th><th>PEG</th><th>PERCO</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Cessation du contrat de travail (démission, licenciement, retraite)</td><td class="oui">OUI</td><td class="non">NON</td></tr>
+      <tr><td>Acquisition / construction résidence principale</td><td class="oui">OUI*</td><td class="oui">OUI*</td></tr>
+      <tr><td>Agrandissement résidence principale</td><td class="oui">OUI*</td><td class="non">NON</td></tr>
+      <tr><td>Remise en état résidence principale (catastrophe naturelle)</td><td class="oui">OUI*</td><td class="oui">OUI*</td></tr>
+      <tr><td>Travaux de rénovation énergétique résidence principale</td><td class="oui">OUI*</td><td class="non">NON</td></tr>
+      <tr><td>Mariage ou PACS</td><td class="oui">OUI*</td><td class="non">NON</td></tr>
+      <tr><td>Naissance ou adoption du 3ème enfant (et suivants)</td><td class="oui">OUI*</td><td class="non">NON</td></tr>
+      <tr><td>Acquisition d'un véhicule propre</td><td class="oui">OUI*</td><td class="non">NON</td></tr>
+      <tr><td>Divorce / séparation / dissolution PACS (avec garde d'enfant)</td><td class="oui">OUI*</td><td class="non">NON</td></tr>
+      <tr><td>Expiration des droits à l'assurance chômage</td><td class="non">NON</td><td class="oui">OUI</td></tr>
+      <tr><td>Invalidité (titulaire, enfants, conjoint / partenaire PACS)</td><td class="oui">OUI</td><td class="oui">OUI</td></tr>
+      <tr><td>Activité de proche-aidant</td><td class="oui">OUI</td><td class="non">NON</td></tr>
+      <tr><td>Violences conjugales</td><td class="oui">OUI</td><td class="non">NON</td></tr>
+      <tr><td>Décès du titulaire, conjoint ou partenaire PACS</td><td class="oui">OUI</td><td class="oui">OUI</td></tr>
+      <tr><td>Création ou reprise d'une entreprise</td><td class="oui">OUI*</td><td class="non">NON</td></tr>
+      <tr><td>Surendettement</td><td class="oui">OUI</td><td class="oui">OUI</td></tr>
+    </tbody>
+  </table>
+  <div class="note">* Demande à réceptionner par Amundi dans un délai de 6 mois à compter de la date de l'événement.</div>
+</div>
+
+<!-- SIMULATEUR -->
+<div class="card">
+  <div class="card-title">🧮 Simulateur de versement optimal</div>
+
+  <div class="field">
+    <label>Brut Fiscal — Décembre N-1</label>
+    <input type="number" id="bf_n1" placeholder="Ex : 3 250" inputmode="decimal"/>
+    <div class="hint">→ Ligne "Brut Fiscal" sur votre fiche de paie de décembre de l'année dernière</div>
+  </div>
+
+  <div class="field">
+    <label>Brut Fiscal cumulé — Année en cours (N)</label>
+    <input type="number" id="bf_n" placeholder="Ex : 9 800" inputmode="decimal"/>
+    <div class="hint">→ Ligne "Cumul Brut Fiscal" sur votre dernière fiche de paie de l'année en cours</div>
+  </div>
+
+  <button class="btn-calc" onclick="calculer()">Calculer la répartition optimale →</button>
+</div>
+
+<!-- RÉSULTATS -->
+<div class="resultats" id="resultats">
+
+  <div class="plafond-box">
+    <div class="plafond-label">Plafond légal maximum de versement</div>
+    <div class="plafond-value" id="res-plafond">—</div>
+    <div class="plafond-sub" id="res-plafond-detail">—</div>
+  </div>
+
+  <div class="alerte-box" id="alerte-box">
+    <div class="alerte-title">⚠️ Attention — Risque de refus Amundi</div>
+    <p id="alerte-texte"></p>
+  </div>
+
+  <!-- FCP5 -->
+  <div class="fond-card fcp5">
+    <div class="fond-header">
+      <div class="fond-nom">FCP5 — Actionnariat salariés</div>
+      <div class="fond-taux">+55%</div>
+    </div>
+    <div class="fond-row">
+      <span class="fond-row-label">Versement conseillé</span>
+      <span class="fond-row-value" id="res-fcp5-versement">—</span>
+    </div>
+    <div class="fond-row">
+      <span class="fond-row-label">Abondement entreprise</span>
+      <span class="fond-row-value" id="res-fcp5-abond">—</span>
+    </div>
+    <div class="fond-row">
+      <span class="fond-row-label">Total sur votre compte</span>
+      <span class="fond-row-value" id="res-fcp5-total">—</span>
+    </div>
+  </div>
+
+  <!-- PERCO -->
+  <div class="fond-card perco">
+    <div class="fond-header">
+      <div class="fond-nom">PERCO — Épargne retraite</div>
+      <div class="fond-taux">+20%</div>
+    </div>
+    <div class="fond-row">
+      <span class="fond-row-label">Versement conseillé</span>
+      <span class="fond-row-value" id="res-perco-versement">—</span>
+    </div>
+    <div class="fond-row">
+      <span class="fond-row-label">Abondement entreprise</span>
+      <span class="fond-row-value" id="res-perco-abond">—</span>
+    </div>
+    <div class="fond-row">
+      <span class="fond-row-label">Total sur votre compte</span>
+      <span class="fond-row-value" id="res-perco-total">—</span>
+    </div>
+  </div>
+
+  <!-- TOTAL -->
+  <div class="total-box">
+    <div class="total-title">✅ Récapitulatif total</div>
+    <div class="total-row">
+      <span class="total-label">Total versé par vous</span>
+      <span class="total-value" id="res-total-verse">—</span>
+    </div>
+    <div class="total-row">
+      <span class="total-label">Total abondement entreprise</span>
+      <span class="total-value" id="res-total-abond">—</span>
+    </div>
+    <div class="total-row grand">
+      <span class="total-label">🎁 Total sur vos comptes</span>
+      <span class="total-value" id="res-total-compte">—</span>
+    </div>
+  </div>
+
+  <div class="info-box">
+    ⚠️ Ces chiffres sont donnés à titre indicatif. Pour toute décision, rapprochez-vous de votre délégué FO. Ne versez jamais plus que le plafond légal indiqué ci-dessus — Amundi annulerait l'opération et votre argent serait bloqué plusieurs semaines sans abondement.
+  </div>
+
+  <button class="btn-reset" onclick="reset()">← Nouvelle simulation</button>
+</div>
+
+<script>
+function fmt(n) {
+  return n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+}
+
+function calculer() {
+  var bf_n1 = parseFloat(document.getElementById('bf_n1').value);
+  var bf_n  = parseFloat(document.getElementById('bf_n').value);
+
+  if (!bf_n1 || !bf_n) {
+    alert('Merci de renseigner les deux montants de brut fiscal.');
+    return;
+  }
+
+  // ---- Calcul du plafond légal ----
+  var base = (bf_n1 / 12) + bf_n;
+  var plafond = base * 0.25;
+
+  // ---- Répartition optimale : FCP5 en priorité (55%), puis PERCO (20%) ----
+  // Plafond versement FCP5 pour obtenir abondement max : 2475 / 0.55 = 4500€
+  // Plafond abondement FCP5 : 2475€
+  // Plafond abondement PERCO : 2300€
+  // Plafond global abondement : 4140€
+
+  var PLAFOND_VERS_FCP5  = 4500;   // au-delà, l'abondement FCP5 est plafonné
+  var PLAFOND_ABOND_FCP5 = 2475;
+  var PLAFOND_ABOND_PERCO = 2300;
+  var PLAFOND_ABOND_TOTAL = 4140;
+
+  // Versement FCP5 = min(plafond légal, 4500)
+  var vers_fcp5 = Math.min(plafond, PLAFOND_VERS_FCP5);
+  var abond_fcp5 = Math.min(vers_fcp5 * 0.55, PLAFOND_ABOND_FCP5);
+
+  // Versement PERCO = ce qui reste du plafond légal après FCP5
+  var restant = plafond - vers_fcp5;
+  var vers_perco = 0;
+  var abond_perco = 0;
+
+  if (restant > 0) {
+    // Plafond versement PERCO pour abondement max : 2300 / 0.20 = 11500€
+    vers_perco = Math.min(restant, 11500);
+    abond_perco = Math.min(vers_perco * 0.20, PLAFOND_ABOND_PERCO);
+  }
+
+  // Vérification plafond global abondement 4140€
+  var abond_total = abond_fcp5 + abond_perco;
+  if (abond_total > PLAFOND_ABOND_TOTAL) {
+    // Réduire proportionnellement
+    var ratio = PLAFOND_ABOND_TOTAL / abond_total;
+    abond_fcp5 = abond_fcp5 * ratio;
+    abond_perco = abond_perco * ratio;
+    abond_total = PLAFOND_ABOND_TOTAL;
+  }
+
+  var total_verse = vers_fcp5 + vers_perco;
+  var total_compte = total_verse + abond_total;
+
+  // ---- Affichage ----
+  document.getElementById('res-plafond').textContent = fmt(plafond);
+  document.getElementById('res-plafond-detail').textContent =
+    '25% × (BF déc N-1 ÷ 12 + BF cumulé N) = 25% × ' + fmt(base);
+
+  // Alerte si plafond légal inférieur au versement max FCP5
+  var alerteBox = document.getElementById('alerte-box');
+  if (plafond < PLAFOND_VERS_FCP5) {
+    alerteBox.style.display = 'block';
+    document.getElementById('alerte-texte').textContent =
+      'Votre plafond légal est de ' + fmt(plafond) + '. Ne versez pas plus — même si Amundi l\'accepte au moment du virement, l\'opération sera annulée en fin d\'année et votre argent sera bloqué plusieurs semaines sans abondement.';
+  } else {
+    alerteBox.style.display = 'none';
+  }
+
+  // FCP5
+  document.getElementById('res-fcp5-versement').textContent = fmt(vers_fcp5);
+  document.getElementById('res-fcp5-abond').textContent = fmt(abond_fcp5);
+  document.getElementById('res-fcp5-total').textContent = fmt(vers_fcp5 + abond_fcp5);
+
+  // PERCO
+  document.getElementById('res-perco-versement').textContent = vers_perco > 0 ? fmt(vers_perco) : '0,00 €';
+  document.getElementById('res-perco-abond').textContent = vers_perco > 0 ? fmt(abond_perco) : '0,00 €';
+  document.getElementById('res-perco-total').textContent = vers_perco > 0 ? fmt(vers_perco + abond_perco) : '0,00 €';
+
+  // Total
+  document.getElementById('res-total-verse').textContent = fmt(total_verse);
+  document.getElementById('res-total-abond').textContent = fmt(abond_total);
+  document.getElementById('res-total-compte').textContent = fmt(total_compte);
+
+  // Afficher résultats
+  document.getElementById('resultats').style.display = 'block';
+  document.getElementById('resultats').scrollIntoView({ behavior: 'smooth' });
+}
+
+function reset() {
+  document.getElementById('bf_n1').value = '';
+  document.getElementById('bf_n').value  = '';
+  document.getElementById('resultats').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+
+</body>
+</html>
